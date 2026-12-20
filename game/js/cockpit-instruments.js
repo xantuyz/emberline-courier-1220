@@ -38,9 +38,11 @@ export function drawCockpit(ctx, w, h, state, time) {
   ctx.moveTo(w * 0.36, panelY + 6);
   ctx.quadraticCurveTo(w / 2, h * 0.585, w * 0.64, panelY + 6);
   ctx.closePath(); ctx.fill();
-  ctx.fillStyle = "rgba(40,30,40,0.17)";
+  ctx.fillStyle = "rgba(40,30,40,0.13)";
   ctx.beginPath(); ctx.ellipse(w / 2, h * 0.60, w * 0.088, h * 0.135, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = "rgba(30,22,30,0.8)"; ctx.lineWidth = 7; ctx.lineCap = "round";
+  ctx.strokeStyle = "rgba(255,214,170,0.35)"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.ellipse(w / 2, h * 0.60, w * 0.088, h * 0.135, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = "rgba(30,22,30,0.38)"; ctx.lineWidth = 4; ctx.lineCap = "round";
   const pa = p.propAngle;
   ctx.beginPath();
   ctx.moveTo(w / 2 - Math.cos(pa) * w * 0.105, h * 0.60 - Math.sin(pa) * h * 0.145);

@@ -5,7 +5,7 @@ import { terrainHeight, isWater, RUNWAY } from "./canyon-terrain.js";
 export function makePlane() {
   return {
     x: RUNWAY.x, y: RUNWAY.elev + 2, z: RUNWAY.z + 210,
-    heading: 0, pitch: 0, roll: 0, speed: 0, throttle: 0,
+    heading: 0, pitch: 0, roll: 0, rollVisual: 0, speed: 0, throttle: 0,
     vy: 0, flap: 0, gearDown: true, onGround: true,
     fuel: 100, hull: 100, stalled: false, crashed: null, propAngle: 0,
   };

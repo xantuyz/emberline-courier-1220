@@ -1,6 +1,7 @@
 // Sortie 1 — Canyon Ring Run: eight amber rings down the river, scored by
 // how cleanly you thread each centre, against the clock.
 import { ringCourse } from "./canyon-terrain.js";
+import { comboRingBonus } from "./aerobatics-combo-smoke.js";
 
 export function startRingRun(state) {
   state.rings = ringCourse();
@@ -15,7 +16,7 @@ export function updateRingRun(state, dt, events) {
   if (dist < ring.radius * 1.25) {
     const offset = Math.hypot(p.x - ring.x, p.y - ring.y) / ring.radius;
     ring.done = true;
-    if (offset < 0.38) { ring.quality = "Clean"; state.score += 300; events.push("ring-clean"); }
+    if (offset < 0.38) { ring.quality = "Clean"; state.score += comboRingBonus(state, 300); events.push("ring-clean"); }
     else if (offset < 0.85) { ring.quality = "Threaded"; state.score += 180; events.push("ring-ok"); }
     else { ring.quality = "Clipped the rim"; state.score += 80; p.hull -= 3; events.push("ring-clip"); }
     state.message = `${ring.quality}! Ring ${state.ringIndex + 1} of 8`;

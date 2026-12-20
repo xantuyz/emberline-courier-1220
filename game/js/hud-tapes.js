@@ -2,6 +2,7 @@
 // and hull bars, crosswind arrow, objective banner and a river minimap.
 import { headingDeg } from "./flight-model.js";
 import { riverX, RUNWAY } from "./canyon-terrain.js";
+import { medalPace } from "./campaign-logbook.js";
 
 const PANEL = "rgba(24,12,34,0.72)", INK = "#ffe9c9", AMBER = "#ffb02e";
 function box(ctx, x, y, w, h) {
@@ -65,6 +66,25 @@ export function drawHud(ctx, w, h, state) {
   ctx.fillText(state.objective, 34, 66);
   ctx.font = "600 16px Trebuchet MS, sans-serif"; ctx.fillStyle = "#f4d9b8";
   ctx.fillText(`Score ${state.score}   ·   ${formatTime(state.time)}`, 34, 90);
+  // Medal pace, combo multiplier and G-load pills under the objective.
+  const pace = medalPace(state.score, { gold: state.gold || 99999, silver: state.silver || 9999 });
+  const pills = [
+    { text: pace.label, color: pace.color },
+    { text: `COMBO x${state.aero ? state.aero.combo : 1}`, color: "#7dffce" },
+    { text: `${(state.aero ? state.aero.gLoad : 1).toFixed(1)} G`, color: "#ffd98a" },
+  ];
+  let px = 18;
+  ctx.font = "800 14px Trebuchet MS, sans-serif";
+  for (const pill of pills) {
+    const pw = ctx.measureText(pill.text).width + 26;
+    ctx.fillStyle = "rgba(24,12,34,0.72)";
+    ctx.beginPath(); ctx.roundRect(px, 108, pw, 28, 14); ctx.fill();
+    ctx.strokeStyle = pill.color; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.fillStyle = pill.color; ctx.textAlign = "center";
+    ctx.fillText(pill.text, px + pw / 2, 127);
+    px += pw + 8;
+  }
+  ctx.textAlign = "left";
   if (state.cam.mode !== "cockpit") drawBars(ctx, w, h, state);
   drawWind(ctx, w, h, state);
   drawMinimap(ctx, w, h, state);
@@ -80,7 +100,7 @@ export function drawHud(ctx, w, h, state) {
   // Controls reminder, small but always honest about keyboard + mouse.
   ctx.font = "600 14.5px Trebuchet MS, sans-serif"; ctx.textAlign = "center";
   ctx.fillStyle = "rgba(255,233,201,0.85)";
-  ctx.fillText("Mouse yoke · wheel throttle · W/S power · F flaps · Space drop/brake · C camera",
+  ctx.fillText("Mouse yoke · wheel throttle · W/S power · F flaps · Q/E barrel roll · Space drop · C camera",
                w / 2, h - 14);
 }
 function banner(ctx, w, h, text, color) {

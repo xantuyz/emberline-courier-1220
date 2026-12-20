@@ -50,7 +50,7 @@ export function updateCamera(cam, plane, dt) {
     cam.heading = plane.heading; cam.pitch = plane.pitch * 0.92; cam.roll = plane.roll * 0.85;
     return;
   }
-  const back = 17 + plane.speed * 0.07, lift = 6.5 + plane.speed * 0.026;
+  const back = 16.8 + plane.speed * 0.066, lift = 4.6 + plane.speed * 0.02;
   const tx = plane.x - Math.sin(plane.heading) * back;
   const tz = plane.z + Math.cos(plane.heading) * back;
   const ty = plane.y + lift;

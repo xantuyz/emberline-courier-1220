@@ -76,11 +76,11 @@ export function drawWorld(ctx, project, cam, state, time) {
 function drawRiver(polys, project, cam, time) {
   for (let z = cam.z - 1800; z < cam.z + 1800; z += 45) {
     const x0 = riverX(z), x1 = riverX(z + 45);
-    const shimmer = 0.97 + 0.05 * Math.sin(z * 0.02 + time * 1.6);
+    const shimmer = 0.995 + 0.015 * Math.sin(z * 0.02 + time * 1.6);
     poly(polys, [[x0 - 33, 19.5, z], [x0 + 33, 19.5, z], [x1 + 33, 19.5, z + 45], [x1 - 33, 19.5, z + 45]],
          [38 * shimmer, 168 * shimmer, 164 * shimmer], project);
     poly(polys, [[x0 - 11, 20.1, z], [x0 + 7, 20.1, z], [x1 + 7, 20.1, z + 45], [x1 - 11, 20.1, z + 45]],
-         [86, 196, 190], project); // sun glitter lane
+         [68, 186, 182], project); // sun glitter lane
   }
 }
 function drawRunway(polys, project, state, time) {
@@ -158,6 +158,36 @@ export function drawVillageWindows(ctx, project, time) {
     }
   }
   ctx.globalAlpha = 1;
+  // Festoon string lights sagging between village rooftops.
+  for (const v of VILLAGES) {
+    for (let s = 0; s < 3; s++) {
+      const a0 = s * 2.1, a1 = a0 + 1.5;
+      const p0 = [v.x + Math.cos(a0) * 34, 112, v.z + Math.sin(a0) * 27];
+      const p1 = [v.x + Math.cos(a1) * 34, 112, v.z + Math.sin(a1) * 27];
+      for (let i = 0; i <= 9; i++) {
+        const t = i / 9, sag = Math.sin(t * Math.PI) * 5;
+        const q = project(p0[0] + (p1[0] - p0[0]) * t, p0[1] - sag,
+                          p0[2] + (p1[2] - p0[2]) * t);
+        if (!q || q.depth > 1300) continue;
+        const r = Math.max(1.3, Math.min(4.4, 620 / q.depth));
+        ctx.fillStyle = i % 2 ? "#ffd94d" : "#ff9a5c";
+        ctx.shadowColor = "#ffb02e"; ctx.shadowBlur = r * 2;
+        ctx.beginPath(); ctx.arc(q.x, q.y, r, 0, Math.PI * 2); ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+    }
+  }
+  // Lanterns along the suspension bridge deck.
+  const bz = -60, bcx = riverX(bz);
+  for (let i = -6; i <= 6; i++) {
+    const q = project(bcx + i * 46, 128 + Math.abs(i) * 1.6, bz);
+    if (!q || q.depth > 1600) continue;
+    const r = Math.max(1.4, Math.min(5, 700 / q.depth));
+    ctx.fillStyle = "#ffd98a";
+    ctx.shadowColor = "#ffb02e"; ctx.shadowBlur = r * 2.2;
+    ctx.beginPath(); ctx.arc(q.x, q.y, r, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+  }
 }
 function drawBridge(polys, project) {
   const z = -60, cx = riverX(z), deckY = 122, span = 320;
@@ -194,6 +224,28 @@ function drawProps(polys, project) {
     boxPolys(polys, x, h, z, 0.9, 7 + (i % 3) * 2, 0.9, [62, 110, 66], project);
     boxPolys(polys, x + 2.2, h + 3.4, z, 0.7, 3.6, 0.7, [62, 110, 66], project);
   }
+  // Cottonwood trees and boulders along the river banks, hash-scattered.
+  for (let i = 0; i < 130; i++) {
+    const z = -2400 + i * 37 + Math.sin(i * 12.9898) * 14;
+    const side = i % 2 ? 1 : -1;
+    const x = riverX(z) + side * (52 + (i % 5) * 17);
+    const h = terrainHeight(x, z);
+    if (i % 3 === 0) { // boulder
+      const s = 2.4 + (i % 4) * 1.1;
+      boxPolys(polys, x, h - 0.6, z, s, s * 0.72, s * 0.85, [138, 92, 78], project, i);
+    } else { // cottonwood: trunk plus two canopy slabs
+      boxPolys(polys, x, h, z, 0.55, 5, 0.55, [92, 62, 48], project);
+      boxPolys(polys, x, h + 4.6, z, 6.4, 4.4, 6.4, [66, 112, 66], project, i * 0.7);
+      boxPolys(polys, x + 2, h + 8, z - 1, 4.4, 3.2, 4.4, [88, 132, 72], project, i);
+    }
+  }
+  // Telegraph poles marching beside the river, wires implied by rhythm.
+  for (let i = 0; i < 26; i++) {
+    const z = -2300 + i * 185, x = riverX(z) + 118;
+    const h = terrainHeight(x, z);
+    boxPolys(polys, x, h, z, 0.4, 13, 0.4, [84, 58, 52], project);
+    boxPolys(polys, x, h + 11.6, z, 3.4, 0.4, 0.4, [84, 58, 52], project);
+  }
 }
 function drawRings(ctx, project, state, time) {
   if (!state.rings) return;
@@ -216,6 +268,19 @@ function drawRings(ctx, project, state, time) {
     pts.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y));
     ctx.stroke();
     ctx.shadowBlur = 0;
+    if (ring.lantern && !ring.done) { // paper lanterns strung round the gate
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2 + time * 0.15;
+        const q = project(ring.x + Math.cos(a) * ring.radius * 1.12,
+                          ring.y + Math.sin(a) * ring.radius * 1.12, ring.z);
+        if (!q) continue;
+        const r = Math.max(2, Math.min(9, 1500 / q.depth));
+        ctx.fillStyle = i % 2 ? "#ffd94d" : "#ff8a5c";
+        ctx.shadowColor = "#ffb02e"; ctx.shadowBlur = r * 2;
+        ctx.beginPath(); ctx.ellipse(q.x, q.y, r * 0.8, r, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+    }
     if (isNext) { // chevron marker above the live ring
       const top = project(ring.x, ring.y + ring.radius + 14 + Math.sin(time * 3) * 2, ring.z);
       if (top) {

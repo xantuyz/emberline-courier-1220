@@ -36,17 +36,27 @@ export function planeFaces(plane, carryingParcel) {
     add(box(s * 0.75, -0.95, -0.95, s * 1.0, -0.45, -0.8, DARK)); // gear legs
   }
   add(box(-0.22, -1.15, 4.1, 0.22, -0.72, 4.5, TYRE));             // tail wheel
+  add(box(-0.87, -0.08, -2.6, 0.87, 0.14, 1.4, ORANGE));           // cheatline stripe
+  add(box(-0.87, 0.30, -1.9, -0.84, 0.66, 0.9, GLASS), 1.2);       // cabin windows, left
+  add(box(0.84, 0.30, -1.9, 0.87, 0.66, 0.9, GLASS), 1.2);         // cabin windows, right
+  add(box(-1.15, 1.12, -1.15, 1.15, 1.16, 0.55, DARK));            // wing walk panel
+  add(box(-0.5, -0.72, -3.3, 0.5, -0.55, -2.7, DARK));             // exhaust stub
+  for (const s of [-1, 1]) {
+    add(box(s * 1.05 - 0.34, -1.02, -1.42, s * 1.05 + 0.34, -0.78, -0.38, ORANGE)); // wheel spats
+    add(box(s * 5.45, 0.78, -1.05, s * 5.62, 1.12, 0.45, ORANGE)); // wingtip fences
+  }
   if (carryingParcel) add(box(-0.55, -1.35, -0.2, 0.55, -0.62, 0.75, [196, 148, 92]));
   return faces;
 }
 // Rotate a local point into the world by the plane's heading/pitch/roll.
 export function planeToWorld(plane, [lx, ly, lz]) {
-  const cr = Math.cos(plane.roll), sr = Math.sin(plane.roll);
+  const visualRoll = plane.roll + (plane.rollVisual || 0); // barrel-roll spin
+  const cr = Math.cos(visualRoll), sr = Math.sin(visualRoll);
   const cp = Math.cos(plane.pitch), sp = Math.sin(plane.pitch);
   const ch = Math.cos(plane.heading), sh = Math.sin(plane.heading);
   let x = lx * cr - ly * sr, y = lx * sr + ly * cr, z = lz;
   const y2 = y * cp - z * sp, z2 = y * sp + z * cp; y = y2; z = z2;
-  const S = 1.22; // visual scale so the aircraft reads at thumbnail size
+  const S = 1.38; // visual scale so the aircraft reads at thumbnail size
   return [plane.x + (x * ch + z * sh) * S, plane.y + y * S, plane.z + (x * sh - z * ch) * S];
 }
 export function drawPlane(ctx, project, plane, carryingParcel, time) {
@@ -68,9 +78,9 @@ export function drawPlane(ctx, project, plane, carryingParcel, time) {
   const rim = project(...planeToWorld(plane, [0, 1.55, -3.75]));
   if (hub && rim) {
     const r = Math.hypot(rim.x - hub.x, rim.y - hub.y);
-    ctx.fillStyle = "rgba(40,30,40,0.28)";
+    ctx.fillStyle = "rgba(40,30,40,0.15)";
     ctx.beginPath(); ctx.arc(hub.x, hub.y, r, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "rgba(30,22,30,0.85)"; ctx.lineWidth = Math.max(2, r * 0.09);
+    ctx.strokeStyle = "rgba(30,22,30,0.42)"; ctx.lineWidth = Math.max(1.6, r * 0.05);
     for (let i = 0; i < 2; i++) {
       const a = plane.propAngle + i * Math.PI;
       ctx.beginPath();

@@ -43,6 +43,20 @@ export function drawSky(ctx, w, h, cam, time) {
   // Far mesa silhouettes in two plum layers, parallax by heading.
   mesaLayer(ctx, w, horizon, cam.heading, 26, "#5b2a5e", 0.55);
   mesaLayer(ctx, w, horizon + 6, cam.heading, 40, "#47204e", 0.9);
+  // Puffy dusk cumulus: stacked ellipses, plum shadow under a lit rim.
+  for (let i = 0; i < 7; i++) {
+    const cx = ((i * 389 + time * (3 + i)) % (w + 560)) - 280;
+    const cy = h * (0.07 + (i % 3) * 0.07);
+    const s = 0.5 + (i % 4) * 0.16;
+    ctx.fillStyle = "rgba(84,38,92,0.4)";
+    for (const [dx, dy, rx, ry] of [[0, 12, 120, 30], [-70, 20, 80, 22], [74, 19, 88, 24]]) {
+      ctx.beginPath(); ctx.ellipse(cx + dx * s, cy + dy * s, rx * s, ry * s, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = "rgba(255,166,116,0.36)";
+    for (const [dx, dy, rx, ry] of [[-16, -2, 92, 25], [52, 5, 66, 19], [-84, 7, 54, 16]]) {
+      ctx.beginPath(); ctx.ellipse(cx + dx * s, cy + dy * s, rx * s, ry * s, 0, 0, Math.PI * 2); ctx.fill();
+    }
+  }
   // Thin dusk cloud bands catching the light.
   ctx.fillStyle = "rgba(255,150,110,0.20)";
   for (let i = 0; i < 5; i++) {
