@@ -71,8 +71,10 @@ export function stepFlight(p, input, wind, dt) {
   if (p.hull <= 0) crash(p, "Airframe gave up");
 }
 function thermalLift(p) {
-  // Evening thermals over the sun-baked mesa east of the river.
-  if (p.x > 420 && p.y > 150 && p.y < 330) return 1.6;
+  // Evening thermals over the sun-baked mesa east of the river: a free
+  // climb for pilots who route over the hot rock instead of the canyon.
+  if (p.x > 420 && p.y > 150 && p.y < 330) return 1.9;
+  if (p.x > 300 && p.y > 170 && p.y < 300) return 0.8;
   return 0;
 }
 function crash(p, why) { p.crashed = why; p.speed = 0; p.throttle = 0; }
