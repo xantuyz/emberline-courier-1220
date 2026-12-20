@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emberline Courier — dusk mail runs over a desert canyon</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2713%27 fill=%27none%27 stroke=%27%23ffb02e%27 stroke-width=%275%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="stage">
+  <canvas id="view" width="1280" height="720" aria-label="Emberline Courier flight game"></canvas>
+  <section id="menu" class="panel">
+    <p class="kicker">EMBERLINE COURIER</p>
+    <h1>Last light.<br>Three mail runs.</h1>
+    <p class="lede">Fly a high-wing bush plane down a terracotta canyon at dusk:
+      thread the amber rings, drop parcels to cliff villages in a crosswind,
+      then land on the mesa strip before the fuel gauge wins.</p>
+    <div class="sorties">
+      <button data-sortie="1"><b>1 · Canyon Ring Run</b><span>8 rings down the river · beat the clock</span></button>
+      <button data-sortie="2"><b>2 · Cliff Post Drop</b><span>3 parcels, 3 villages · mind the crosswind</span></button>
+      <button data-sortie="3"><b>3 · Last-Light Landing</b><span>PAPI approach · grease it on the numbers</span></button>
+    </div>
+    <p class="controls">Mouse steers like a yoke · hold click = air brake · wheel = throttle<br>
+      W/S throttle · arrows / A,D pitch &amp; roll · F flaps · Space drop parcel / wheel brake<br>
+      C chase / cockpit camera · P pause · R restart sortie · M mute</p>
+  </section>
+  <section id="results" class="panel hidden">
+    <p class="kicker" id="result-kicker">SORTIE COMPLETE</p>
+    <h2 id="result-title">Gold</h2>
+    <div id="result-lines"></div>
+    <div class="sorties">
+      <button id="again">Fly it again (R)</button>
+      <button id="tomenu">Back to the strip (Esc)</button>
+    </div>
+  </section>
+  <div id="toast" class="hidden"></div>
+</main>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
