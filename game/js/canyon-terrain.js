@@ -56,9 +56,11 @@ export function terrainColor(x, z, h, slope) {
   else if (h < 120){ r = 172; g = 84;  b = 56; }   // terracotta wall
   else if (h < 175){ r = 158; g = 74;  b = 58; }   // upper strata
   else             { r = 176; g = 102; b = 66; }   // mesa top, sunlit
-  const shade = clamp(1 - slope * 0.55, 0.52, 1.05);
-  const band = 0.94 + 0.06 * Math.sin(h * 0.55);   // strata striping
-  const jitter = 0.985 + 0.03 * hashNoise(Math.floor(x / 55), Math.floor(z / 55));
+  const shade = clamp(1 - slope * 0.68, 0.46, 1.08);
+  // Two strata rhythms: broad benches plus a fine sedimentary ripple, so the
+  // canyon walls read as layered rock instead of one flat wash of rust.
+  const band = 0.92 + 0.08 * Math.sin(h * 0.42) + 0.035 * Math.sin(h * 1.7 + 1.3);
+  const jitter = 0.975 + 0.05 * hashNoise(Math.floor(x / 48), Math.floor(z / 48));
   const k = shade * band * jitter;
   return [r * k, g * k, b * k * (slope > 0.55 ? 1.18 : 1)]; // steep faces go plum
 }

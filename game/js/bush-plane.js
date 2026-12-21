@@ -45,6 +45,22 @@ export function planeFaces(plane, carryingParcel) {
     add(box(s * 1.05 - 0.34, -1.02, -1.42, s * 1.05 + 0.34, -0.78, -0.38, ORANGE)); // wheel spats
     add(box(s * 5.45, 0.78, -1.05, s * 5.62, 1.12, 0.45, ORANGE)); // wingtip fences
   }
+  // Built, not drawn: wing ribs, window pillars, cowl intakes, tail stripes,
+  // a roof spine and panel lines the low sun can catch at thumbnail size.
+  for (let i = -4; i <= 4; i++) {
+    if (i === 0) continue;
+    add(box(i * 1.18 - 0.05, 1.12, -1.12, i * 1.18 + 0.05, 1.17, 0.52, DARK), 1.35);
+  }
+  for (const s of [-1, 1]) {
+    for (const wz of [-1.55, -0.55, 0.45]) // cabin window pillars
+      add(box(s * 0.86, 0.28, wz, s * 0.89, 0.68, wz + 0.14, CREAM), 1.02);
+    add(box(s * 0.64, -0.18, -3.62, s * 0.3, 0.22, -3.55, DARK)); // cowl intake
+    add(box(s * 0.47, 0.18, 2.2, s * 0.5, 0.34, 4.25, ORANGE));   // tail stripe
+    add(box(s * 1.9, 0.78, 3.95, s * 1.92, 0.82, 4.5, CREAM));    // tailplane tip
+  }
+  add(box(-0.3, 0.75, -0.6, 0.3, 0.94, 1.35, CREAM), 1.04);       // roof spine
+  add(box(-0.88, -0.52, -2.55, 0.88, -0.4, 1.35, ORANGE), 0.82);  // belly band
+  add(box(-0.12, 2.02, 3.9, 0.12, 2.14, 4.35, DARK));             // fin cap
   if (carryingParcel) add(box(-0.55, -1.35, -0.2, 0.55, -0.62, 0.75, [196, 148, 92]));
   return faces;
 }

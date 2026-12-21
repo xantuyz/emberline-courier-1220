@@ -3,7 +3,7 @@
 import { terrainHeight, terrainColor, riverX, RUNWAY, VILLAGES } from "./canyon-terrain.js";
 import { fogged } from "./sky-sunset.js";
 
-function poly(list, pts, color, project) {
+function poly(list, pts, color, project, bias = 1) {
   // Clip against the near plane so terrain under the camera fills the frame
   // instead of leaving a hole where a quad straddles the camera.
   let cam = pts.map(([x, y, z]) => project.camSpace(x, y, z));
@@ -19,7 +19,9 @@ function poly(list, pts, color, project) {
   cam = clipped;
   if (cam.length < 3) return;
   const proj = cam.map(([cx, cy, cz]) => project.fromCam(cx, cy, cz));
-  const depth = proj.reduce((s, q) => s + q.depth, 0) / proj.length;
+  // Ground ribbons (river, runway) pass a bias below 1 so the painter sort
+  // draws them over the big terrain quads they lie on, never striped under.
+  const depth = proj.reduce((s, q) => s + q.depth, 0) / proj.length * bias;
   list.push({ proj, depth, color });
 }
 function boxPolys(list, cx, cy, cz, w, h, d, color, project, rot = 0) {
@@ -36,7 +38,7 @@ function boxPolys(list, cx, cy, cz, w, h, d, color, project, rot = 0) {
 }
 export function drawWorld(ctx, project, cam, state, time) {
   const polys = [];
-  const step = 42, extent = 1596, n = (extent * 2) / step;
+  const step = 36, extent = 1620, n = (extent * 2) / step;
   const gx = Math.round(cam.x / step) * step - extent;
   const gz = Math.round(cam.z / step) * step - extent;
   const heights = new Float32Array((n + 1) * (n + 1));
@@ -68,37 +70,65 @@ export function drawWorld(ctx, project, cam, state, time) {
     q.proj.forEach((pt, i) => i ? ctx.lineTo(pt.x, pt.y) : ctx.moveTo(pt.x, pt.y));
     ctx.closePath(); ctx.fill();
   }
+  drawRiverSparkle(ctx, project, cam, time);
   drawRings(ctx, project, state, time);
   drawDropBeacon(ctx, project, state, time);
   drawBirds(ctx, project, time);
   drawBlobShadow(ctx, project, state.plane);
 }
 function drawRiver(polys, project, cam, time) {
-  for (let z = cam.z - 1800; z < cam.z + 1800; z += 45) {
-    const x0 = riverX(z), x1 = riverX(z + 45);
-    const shimmer = 0.995 + 0.015 * Math.sin(z * 0.02 + time * 1.6);
-    poly(polys, [[x0 - 33, 19.5, z], [x0 + 33, 19.5, z], [x1 + 33, 19.5, z + 45], [x1 - 33, 19.5, z + 45]],
-         [38 * shimmer, 168 * shimmer, 164 * shimmer], project);
-    poly(polys, [[x0 - 11, 20.1, z], [x0 + 7, 20.1, z], [x1 + 7, 20.1, z + 45], [x1 - 11, 20.1, z + 45]],
-         [68, 186, 182], project); // sun glitter lane
+  // One continuous ribbon: wet-sand banks, deep teal channel, a pale sun
+  // glitter lane down the middle, and foam flecks where the bends tighten.
+  for (let z = cam.z - 1900; z < cam.z + 1900; z += 30) {
+    const x0 = riverX(z), x1 = riverX(z + 30);
+    const bend = Math.abs(x1 - x0) / 30;
+    const shimmer = 0.97 + 0.05 * Math.sin(z * 0.021 + time * 1.7);
+    poly(polys, [[x0 - 46, 18.6, z], [x0 + 46, 18.6, z], [x1 + 46, 18.6, z + 30], [x1 - 46, 18.6, z + 30]],
+         [172, 128, 84], project, 0.94); // wet sand bank
+    poly(polys, [[x0 - 34, 19.6, z], [x0 + 34, 19.6, z], [x1 + 34, 19.6, z + 30], [x1 - 34, 19.6, z + 30]],
+         [30 * shimmer, 156 * shimmer, 158 * shimmer], project, 0.93);
+    const g0 = Math.sin(z * 0.008) * 9, g1 = Math.sin((z + 30) * 0.008) * 9;
+    poly(polys, [[x0 + g0 - 7, 20.2, z], [x0 + g0 + 5, 20.2, z],
+                 [x1 + g1 + 5, 20.2, z + 30], [x1 + g1 - 7, 20.2, z + 30]],
+         [86, 198, 190], project, 0.92); // sun glitter lane, wandering
+    if (bend > 0.16) { // foam streak on the outside of a tight bend
+      const s = x1 > x0 ? 1 : -1;
+      poly(polys, [[x0 + s * 24, 20.3, z], [x0 + s * 33, 20.3, z],
+                   [x1 + s * 33, 20.3, z + 30], [x1 + s * 24, 20.3, z + 30]],
+           [214, 240, 228], project, 0.915);
+    }
+  }
+}
+export function drawRiverSparkle(ctx, project, cam, time) {
+  // Glints that twinkle on the water as the light goes: depth you can see.
+  for (let i = 0; i < 90; i++) {
+    const z = cam.z - 1500 + ((i * 173) % 3000);
+    const x = riverX(z) + Math.sin(i * 12.9898) * 24;
+    const q = project(x, 20.6, z);
+    if (!q || q.depth > 1700) continue;
+    const tw = 0.5 + 0.5 * Math.sin(time * 3.1 + i * 2.39);
+    if (tw < 0.62) continue;
+    const r = Math.max(1.1, Math.min(3.6, 620 / q.depth)) * tw;
+    ctx.fillStyle = "rgba(255,224,160,0.9)";
+    ctx.beginPath(); ctx.ellipse(q.x, q.y, r * 2.1, r * 0.55, 0, 0, Math.PI * 2); ctx.fill();
   }
 }
 function drawRunway(polys, project, state, time) {
   const { x, z, length, width, elev } = RUNWAY, y = elev + 0.4;
   poly(polys, [[x - width / 2, y, z - length / 2], [x + width / 2, y, z - length / 2],
                [x + width / 2, y, z + length / 2], [x - width / 2, y, z + length / 2]],
-       [74, 62, 70], project);
+       [74, 62, 70], project, 0.94);
   for (let i = -4; i <= 4; i++) { // threshold piano keys, south end
     if (i === 0) continue;
     const bx = x + i * 4.2;
     poly(polys, [[bx - 1.4, y + 0.2, z + length / 2 - 34], [bx + 1.4, y + 0.2, z + length / 2 - 34],
                  [bx + 1.4, y + 0.2, z + length / 2 - 6], [bx - 1.4, y + 0.2, z + length / 2 - 6]],
-         [245, 238, 220], project);
+         [245, 238, 220], project, 0.93);
   }
   for (let d = -length / 2 + 40; d < length / 2 - 50; d += 46) { // centreline
     poly(polys, [[x - 0.9, y + 0.2, z + d], [x + 0.9, y + 0.2, z + d],
                  [x + 0.9, y + 0.2, z + d + 24], [x - 0.9, y + 0.2, z + d + 24]],
-         [250, 226, 170], project);
+         [250, 226, 170], project, 0.93);
   }
   // Edge lights and PAPI are drawn as glowing points after the mesh pass.
   state._runwayLights = [];
@@ -131,8 +161,8 @@ export function drawRunwayLights(ctx, project, state) {
 }
 function drawVillages(polys, project, time) {
   for (const v of VILLAGES) {
-    for (let i = 0; i < 15; i++) {
-      const a = i * 2.39996, rad = 14 + (i % 5) * 13;
+    for (let i = 0; i < 23; i++) {
+      const a = i * 2.39996, rad = 12 + (i % 6) * 12;
       const hx = v.x + Math.cos(a) * rad, hz = v.z + Math.sin(a) * rad * 0.8;
       const base = terrainHeight(hx, hz);
       const w = 11 + (i % 3) * 3.6, h = 9 + (i % 4) * 3.4;
@@ -225,8 +255,8 @@ function drawProps(polys, project) {
     boxPolys(polys, x + 2.2, h + 3.4, z, 0.7, 3.6, 0.7, [62, 110, 66], project);
   }
   // Cottonwood trees and boulders along the river banks, hash-scattered.
-  for (let i = 0; i < 130; i++) {
-    const z = -2400 + i * 37 + Math.sin(i * 12.9898) * 14;
+  for (let i = 0; i < 230; i++) {
+    const z = -2600 + i * 23 + Math.sin(i * 12.9898) * 11;
     const side = i % 2 ? 1 : -1;
     const x = riverX(z) + side * (52 + (i % 5) * 17);
     const h = terrainHeight(x, z);
